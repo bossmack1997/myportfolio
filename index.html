@@ -1182,6 +1182,9 @@
         justify-content: center;
         gap: 10px;
         cursor: pointer;
+        overflow: hidden;
+        padding: 0;
+        position: relative;
         transition:
           transform 0.2s ease,
           border-color 0.2s ease;
@@ -1190,10 +1193,102 @@
         transform: translateY(-4px);
         border-color: var(--accent);
       }
+      .cert-card img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: top center;
+        display: block;
+      }
+      .cert-card .cert-overlay {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(to top, rgba(5, 8, 16, 0.88) 0%, rgba(5, 8, 16, 0.05) 55%);
+        display: flex;
+        align-items: flex-end;
+        padding: 14px;
+        opacity: 0;
+        transition: opacity 0.2s ease;
+      }
+      .cert-card:hover .cert-overlay {
+        opacity: 1;
+      }
+      .cert-card .cert-overlay span {
+        font-family: var(--mono);
+        font-size: 12px;
+        color: #fff;
+        line-height: 1.4;
+      }
       .cert-card span {
         font-family: var(--mono);
         font-size: 12px;
         color: var(--muted);
+      }
+
+      /* ============ CERTIFICATE LIGHTBOX ============ */
+      .cert-lightbox {
+        position: fixed;
+        inset: 0;
+        z-index: 600;
+        background: rgba(5, 8, 16, 0.86);
+        backdrop-filter: blur(6px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 30px;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.3s ease;
+      }
+      .cert-lightbox.open {
+        opacity: 1;
+        pointer-events: all;
+      }
+      .cert-lightbox-box {
+        max-width: 780px;
+        width: 100%;
+        max-height: 90vh;
+        display: flex;
+        flex-direction: column;
+        transform: translateY(20px) scale(0.97);
+        transition: transform 0.3s ease;
+      }
+      .cert-lightbox.open .cert-lightbox-box {
+        transform: translateY(0) scale(1);
+      }
+      .cert-lightbox-box img {
+        width: 100%;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--glass-border);
+        max-height: 70vh;
+        object-fit: contain;
+        background: #fff;
+      }
+      .cert-lightbox-caption {
+        margin-top: 16px;
+        text-align: center;
+      }
+      .cert-lightbox-caption h4 {
+        font-family: var(--display);
+        font-size: 17px;
+        margin-bottom: 4px;
+      }
+      .cert-lightbox-caption p {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .cert-lightbox-close {
+        position: absolute;
+        top: 18px;
+        right: 18px;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid var(--glass-border);
+        cursor: pointer;
+        color: #fff;
+        font-size: 16px;
       }
 
       /* ============ GITHUB ============ */
@@ -1784,8 +1879,7 @@
         <div class="eyebrow reveal">06 · Credentials</div>
         <h2 class="section-title reveal">Certificates</h2>
         <p class="section-sub reveal">
-          Placeholder slots — drop in your real certificate images.
-          <!-- EDIT: replace with real certificate images/links -->
+          Certifications and webinars I've completed — click any card to view the full certificate.
         </p>
         <div class="cert-grid" id="certGrid"></div>
       </div>
@@ -1955,6 +2049,16 @@
 
     <!-- ============ COMMAND PALETTE ============ -->
     <div class="cmdk-overlay" id="cmdkOverlay">
+    <div class="cert-lightbox" id="certLightbox">
+      <div class="cert-lightbox-box">
+        <button class="cert-lightbox-close" id="certLightboxClose">✕</button>
+        <img id="certLightboxImg" src="" alt="Certificate" />
+        <div class="cert-lightbox-caption">
+          <h4 id="certLightboxTitle"></h4>
+          <p id="certLightboxMeta"></p>
+        </div>
+      </div>
+    </div>
       <div class="cmdk-box glass">
         <input
           class="cmdk-input"
@@ -2018,7 +2122,7 @@
       const statsData = [
         { n: 5, label: "Projects Completed" },
         { n: 0, label: "Coding Hours" },
-        { n: 0, label: "Certificates" },
+        { n: 1, label: "Certificates" },
         { n: 0, label: "Repositories" },
         { n: 0, label: "Years Learning" },
       ];
@@ -2319,15 +2423,45 @@
         });
       })();
 
-      // Certificates (placeholders)
+      // Certificates
+      // EDIT: add more entries here as you earn more certificates
+      const certData = [
+        {
+          title: "Freelancing Freedom: Earning in the Digital World",
+          issuer: "Bulacan Polytechnic College — BSOM Program",
+          date: "April 24, 2026",
+          img: "assets/certificates/freelancing-freedom-webinar.jpeg",
+        },
+      ];
       (function () {
         const root = document.getElementById("certGrid");
-        for (let i = 1; i <= 4; i++) {
+        certData.forEach((c) => {
           const card = el("div", "cert-card glass reveal");
-          card.innerHTML = `<div style="font-size:22px;">🏅</div><span>Certificate 0${i}</span>`;
+          card.innerHTML = `
+            <img src="${c.img}" alt="${c.title}" loading="lazy" />
+            <div class="cert-overlay"><span>${c.title}</span></div>
+          `;
+          card.addEventListener("click", () => openCertLightbox(c));
           root.appendChild(card);
-        }
+        });
       })();
+
+      function openCertLightbox(c) {
+        document.getElementById("certLightboxImg").src = c.img;
+        document.getElementById("certLightboxImg").alt = c.title;
+        document.getElementById("certLightboxTitle").textContent = c.title;
+        document.getElementById("certLightboxMeta").textContent = `${c.issuer} · ${c.date}`;
+        document.getElementById("certLightbox").classList.add("open");
+      }
+      document.getElementById("certLightboxClose").addEventListener("click", () => {
+        document.getElementById("certLightbox").classList.remove("open");
+      });
+      document.getElementById("certLightbox").addEventListener("click", (e) => {
+        if (e.target.id === "certLightbox") e.target.classList.remove("open");
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") document.getElementById("certLightbox").classList.remove("open");
+      });
 
       // Blog
       (function () {
